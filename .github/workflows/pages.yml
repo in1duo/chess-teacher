@@ -23,6 +23,23 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Prepare site and Pikafish engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _site/engine
+          cp index.html xiangqi.html coi-serviceworker.js PIKAFISH-NOTICE.md _site/
+          npm pack pikafish-js@1.0.0 --pack-destination /tmp
+          tar -xzf /tmp/pikafish-js-1.0.0.tgz -C _site/engine --strip-components=2 package/dist
+          tar -xzf /tmp/pikafish-js-1.0.0.tgz -C _site/engine --strip-components=1 package/LICENSE package/NOTICE
+          curl -fL 'https://github.com/Maicarons/pikafish-js/releases/download/v1.0.0/lite-single-simd.pikafish.js' -o _site/engine/pikafish.js
+          curl -fL 'https://github.com/Maicarons/pikafish-js/releases/download/v1.0.0/lite-single-simd.pikafish.wasm' -o _site/engine/pikafish.wasm
+          curl -fL 'https://github.com/Maicarons/pikafish-js/releases/download/networks/pikafish-lite.nnue' -o _site/engine/pikafish-lite.nnue
+          printf '%s  %s\n' 'f12b9f63b068a0b36f1c8274138f76d1ed09faecdd8b44b4edd17eecb4d321f7' 'pikafish.js' '851ed48e00deafd69a0c524d38f4e8b7c3c89c7edadd1a6f97b7ce33fd5be288' 'pikafish.wasm' 'ac223f6d20e8db0ec0ecf64b8955a834086e3eb329d52908c0730fdfba5dc97f' 'pikafish-lite.nnue' | (cd _site/engine && sha256sum --check -)
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
@@ -30,7 +47,7 @@ jobs:
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - name: Deploy site
         id: deployment
         uses: actions/deploy-pages@v4
